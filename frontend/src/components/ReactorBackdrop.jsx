@@ -2,13 +2,18 @@ import { useState } from 'react';
 import { BookOpen, GraduationCap, TrendingUp, IndianRupee } from 'lucide-react';
 import './ReactorBackdrop.css';
 
-export default function ReactorBackdrop() {
-  const [paused, setPaused] = useState(() => {
+export default function ReactorBackdrop({ paused: controlledPaused, onToggle, showToolbarControl = true }) {
+  const [localPaused, setLocalPaused] = useState(() => {
     try { return localStorage.getItem('smartloan:motion') === 'paused'; }
     catch { return false; }
   });
+  const paused = controlledPaused ?? localPaused;
   const toggle = () => {
-    setPaused(current => {
+    if (onToggle) {
+      onToggle();
+      return;
+    }
+    setLocalPaused(current => {
       try { localStorage.setItem('smartloan:motion', current ? 'on' : 'paused'); } catch { /* Optional preference only. */ }
       return !current;
     });
@@ -27,7 +32,7 @@ export default function ReactorBackdrop() {
     </aside>
     <div className="reactor-toolbar">
       <span><i /> SMARTLOAN</span>
-      <button type="button" aria-pressed={paused} onClick={toggle}>{paused ? 'Resume background motion' : 'Pause background motion'}</button>
+      {showToolbarControl && <button type="button" aria-pressed={paused} onClick={toggle}>{paused ? 'Resume background motion' : 'Pause background motion'}</button>}
     </div>
   </>;
 }

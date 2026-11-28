@@ -46,25 +46,19 @@
   border-color:#6ca8b7 !important;
 }
 
-/* Fix the applicant motion control in the marked right-side area. */
-.dashboard.reactor-dashboard > .reactor-toolbar {
-  position:relative;
-  display:flex;
-  align-items:center;
-}
-.dashboard.reactor-dashboard > .reactor-toolbar > button {
-  position:absolute;
-  right:24px;
-  top:50%;
-  transform:translateY(-50%);
-  margin:0;
-  min-height:44px !important;
+.dashboard-primary-actions { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
+.dashboard .dashboard-motion-button {
+  min-height:44px;
   height:44px;
-  padding:0 16px !important;
+  padding:0 14px !important;
   display:inline-flex;
   align-items:center;
+  background:#fff !important;
+  color:#175668 !important;
+  border:1px solid #bdd4df !important;
+  font-size:13px !important;
+  font-weight:600 !important;
+  white-space:nowrap;
 }
-@media(max-width:600px) {
-  .dashboard.reactor-dashboard > .reactor-toolbar { justify-content:space-between; }
-  .dashboard.reactor-dashboard > .reactor-toolbar > button { position:static; transform:none; margin-left:auto; }
-}
+.dark-mode .dashboard .dashboard-motion-button { background:#203744 !important; color:#d4eaf1 !important; border-color:#6ca8b7 !important; }
+@media(max-width:600px) { .dashboard-primary-actions { width:100%; justify-content:flex-start; } }

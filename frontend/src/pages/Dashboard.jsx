@@ -37,6 +37,18 @@ function Dashboard() {
   const [recentLoans, setRecentLoans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [motionPaused, setMotionPaused] = useState(() => {
+    try { return localStorage.getItem("smartloan:motion") === "paused"; }
+    catch { return false; }
+  });
+
+  const toggleMotion = () => {
+    setMotionPaused(current => {
+      try { localStorage.setItem("smartloan:motion", current ? "on" : "paused"); }
+      catch { /* Optional visual preference only. */ }
+      return !current;
+    });
+  };
 
   useEffect(() => {
     const getDashboard = async () => {
@@ -80,7 +92,7 @@ function Dashboard() {
   return (
     <div className="dashboard reactor-dashboard">
       <Navbar />
-      <ReactorBackdrop />
+      <ReactorBackdrop paused={motionPaused} onToggle={toggleMotion} showToolbarControl={false} />
 
       <div style={styles.welcome}>
         <div>
@@ -88,7 +100,12 @@ function Dashboard() {
           <h1>Welcome back{user.name ? `, ${user.name}` : ""}</h1>
           <p className="subtitle">Manage your applications, documents and repayment planning.</p>
         </div>
-        <button style={styles.applyButton} onClick={() => navigate("/apply-loan")}>Apply New Loan</button>
+        <div className="dashboard-primary-actions">
+          <button type="button" className="dashboard-motion-button" aria-pressed={motionPaused} onClick={toggleMotion}>
+            {motionPaused ? "Resume background motion" : "Pause background motion"}
+          </button>
+          <button style={styles.applyButton} onClick={() => navigate("/apply-loan")}>Apply New Loan</button>
+        </div>
       </div>
 
       {error && <p role="alert" style={styles.error}><AlertCircle size={18} /> {error}</p>}
