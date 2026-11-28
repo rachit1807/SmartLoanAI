@@ -46,6 +46,19 @@
   border-color:#6ca8b7 !important;
 }
 
+.dashboard.reactor-dashboard > .reactor-toolbar {
+  min-height:64px;
+  padding:0 22px;
+  box-sizing:border-box;
+  justify-content:flex-start;
+  align-items:center;
+}
+.dashboard.reactor-dashboard > .reactor-toolbar > span {
+  align-self:center;
+  margin:0;
+  font-size:11px;
+}
+
 .dashboard-primary-actions { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
 .dashboard .dashboard-motion-button {
   min-height:44px;
