@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
-from models import LoanApplication
-from prediction import predict_loan
+from models import LoanApplication, LoanDocument
+from prediction import manual_review_required, predict_loan
 from dependencies import get_current_user, require_owner
 import math
 
@@ -148,7 +148,38 @@ def loan_history(
         LoanApplication.user_id == user_id
     ).all()
 
-    return applications
+    return [
+        {
+            "id": app.id,
+            "user_id": app.user_id,
+            "age": app.age,
+            "gender": app.gender,
+            "married": app.married,
+            "education": app.education,
+            "employment_status": app.employment_status,
+            "income": app.income,
+            "coapplicant_income": app.coapplicant_income,
+            "loan_amount": app.loan_amount,
+            "loan_term": app.loan_term,
+            "credit_history": app.credit_history,
+            "property_area": app.property_area,
+            "status": app.status,
+            "review_status": app.review_status,
+            "approval_probability": app.approval_probability,
+            "risk_level": app.risk_level,
+            "financial_score": app.financial_score,
+            "financial_health": app.financial_health,
+            "ai_reasons": app.ai_reasons,
+            "ai_suggestions": app.ai_suggestions,
+            "monthly_emi": app.monthly_emi,
+            "total_interest": app.total_interest,
+            "total_payment": app.total_payment,
+            "created_at": app.created_at,
+            "document_count": db.query(LoanDocument).filter(LoanDocument.application_id == app.id).count(),
+            "manual_review_required": manual_review_required(app.approval_probability) if app.approval_probability is not None else False,
+        }
+        for app in applications
+    ]
 
 
 # ==========================

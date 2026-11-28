@@ -4,15 +4,13 @@ import API from '../api/axios';
 import { getToken, saveUser } from '../api/session';
 
 export default function ProtectedRoute({ admin = false, children }) {
-  const [state, setState] = useState({ loading: true, user: null, error: false });
+  const [state, setState] = useState(() => ({ loading: Boolean(getToken(admin ? 'admin' : 'applicant')), user: null, error: false }));
   useEffect(() => {
     let active = true;
     const portal = admin ? 'admin' : 'applicant';
     if (!getToken(portal)) {
-      setState({ loading: false, user: null, error: false });
       return;
     }
-    setState({ loading: true, user: null, error: false });
     API.get('/users/me', { portal }).then(({ data }) => {
       saveUser(portal, data);
       if (active) setState({ loading: false, user: data, error: false });

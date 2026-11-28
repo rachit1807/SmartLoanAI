@@ -1,0 +1,34 @@
+{
+  "generated_on": "2026-11-28",
+  "separation_notice": "Research benchmark only. It is separate from the deployed SmartLoan demonstration model and does not make live loan decisions.",
+  "dataset": {
+    "name": "South German Credit",
+    "source": "UCI Machine Learning Repository",
+    "doi": "10.24432/C5X89F",
+    "url": "https://archive.ics.uci.edu/dataset/522/south%2Bgerman%2Bcredit",
+    "license": "CC BY 4.0",
+    "rows": 1000,
+    "predictors": 20,
+    "bad_credit_rows": 300,
+    "good_credit_rows": 700,
+    "missing_values": 0,
+    "period": "1973–1975"
+  },
+  "method": {
+    "split": "80% training / 20% test, stratified, random seed 42",
+    "cross_validation": "5-fold stratified cross-validation on the training set",
+    "positive_class": "Bad credit risk",
+    "preprocessing": "Standard scaling for duration, amount and age; one-hot encoding for coded categorical predictors."
+  },
+  "limitations": [
+    "The data are historical German credit records from 1973–1975, not current Indian lending data.",
+    "Bad-credit records were deliberately oversampled in the source dataset.",
+    "These metrics demonstrate a reproducible comparison, not production readiness or fairness."
+  ],
+  "models": {
+    "Dummy baseline": {"accuracy": 0.7, "precision_bad_credit": 0.0, "recall_bad_credit": 0.0, "f1_bad_credit": 0.0, "roc_auc": 0.5, "pr_auc": 0.3, "brier_score": 0.21, "cv_f1_mean": 0.0, "cv_f1_std": 0.0, "confusion_matrix": {"true_negative": 140, "false_positive": 0, "false_negative": 60, "true_positive": 0}},
+    "Logistic Regression": {"accuracy": 0.685, "precision_bad_credit": 0.481, "recall_bad_credit": 0.6333, "f1_bad_credit": 0.5468, "roc_auc": 0.7404, "pr_auc": 0.5793, "brier_score": 0.2066, "cv_f1_mean": 0.5943, "cv_f1_std": 0.0435, "confusion_matrix": {"true_negative": 99, "false_positive": 41, "false_negative": 22, "true_positive": 38}},
+    "Decision Tree": {"accuracy": 0.635, "precision_bad_credit": 0.4381, "recall_bad_credit": 0.7667, "f1_bad_credit": 0.5576, "roc_auc": 0.6726, "pr_auc": 0.4424, "brier_score": 0.2484, "cv_f1_mean": 0.5454, "cv_f1_std": 0.0424, "confusion_matrix": {"true_negative": 81, "false_positive": 59, "false_negative": 14, "true_positive": 46}},
+    "Random Forest": {"accuracy": 0.68, "precision_bad_credit": 0.4737, "recall_bad_credit": 0.6, "f1_bad_credit": 0.5294, "roc_auc": 0.7615, "pr_auc": 0.611, "brier_score": 0.1928, "cv_f1_mean": 0.6136, "cv_f1_std": 0.0588, "confusion_matrix": {"true_negative": 100, "false_positive": 40, "false_negative": 24, "true_positive": 36}}
+  }
+}

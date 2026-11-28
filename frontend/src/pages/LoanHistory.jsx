@@ -4,6 +4,7 @@ import { AlertCircle, ChevronDown, Lightbulb, ShieldCheck } from "lucide-react";
 
 import Navbar from "../components/Navbar";
 import API from "../api/axios";
+import { exportAssessmentReport } from "../utils/assessmentReport";
 import "../App.css";
 
 const formatCurrency = (value) => {
@@ -27,7 +28,9 @@ const toList = (value) => {
     try {
       const parsed = JSON.parse(value);
       if (Array.isArray(parsed)) return parsed;
-    } catch {}
+    } catch {
+      // Older database rows may contain a plain string instead of JSON.
+    }
 
     return value
       .replace(/^\[/, "")
@@ -111,7 +114,7 @@ function LoanRows({ loan, approved, expanded, onToggle }) {
       <td>#{loan.id}</td>
       <td>{formatCurrency(loan.loan_amount)}</td>
       <td>{formatCurrency(loan.income)}</td>
-      <td><span className={approved ? "badge-approved" : "badge-rejected"}>{loan.status || "Pending"}</span></td>
+      <td><span className={approved ? "badge-approved" : String(loan.status).toLowerCase() === "rejected" ? "badge-rejected" : "badge-pending"}>{loan.status || "Pending"}</span></td>
       <td>{loan.financial_score ?? "—"}{loan.financial_health ? <small style={styles.health}> · {loan.financial_health}</small> : null}</td>
       <td>{formatCurrency(loan.monthly_emi)}</td>
       <td>{loan.created_at ? new Date(loan.created_at).toLocaleDateString() : "—"}</td>
@@ -125,12 +128,28 @@ function LoanRows({ loan, approved, expanded, onToggle }) {
         <Detail label="Total interest" value={formatCurrency(loan.total_interest)} />
         <Detail label="Total payment" value={formatCurrency(loan.total_payment)} />
       </div>
+      <ApplicationTimeline loan={loan} />
+      {loan.manual_review_required && <div style={styles.reviewNotice}><strong>Manual review required.</strong> The model score is near its decision boundary; an administrator must review the case and documents.</div>}
       {(reasons.length > 0 || suggestions.length > 0) && <div style={styles.adviceGrid}>
-        {reasons.length > 0 && <Advice title="Why this decision" icon={<ShieldCheck size={18} />} entries={reasons} />}
-        {suggestions.length > 0 && <Advice title="AI suggestions" icon={<Lightbulb size={18} />} entries={suggestions} />}
+        {reasons.length > 0 && <Advice title="Local model sensitivity" icon={<ShieldCheck size={18} />} entries={reasons} />}
+        {suggestions.length > 0 && <Advice title="Financial-readiness suggestions" icon={<Lightbulb size={18} />} entries={suggestions} />}
       </div>}
+      <button type="button" onClick={() => exportAssessmentReport(loan)} style={styles.exportButton}>Export assessment report</button>
     </td></tr>}
   </>;
+}
+
+function ApplicationTimeline({ loan }) {
+  const final = ["Approved", "Rejected"].includes(loan.status);
+  const assessed = loan.approval_probability != null;
+  const hasDocuments = Number(loan.document_count || 0) > 0;
+  const stages = [
+    { label: "Application submitted", detail: loan.created_at ? new Date(loan.created_at).toLocaleString() : "Submitted", state: "complete" },
+    { label: "Documents", detail: hasDocuments ? `${loan.document_count} file${loan.document_count === 1 ? "" : "s"} uploaded` : "Waiting for upload", state: hasDocuments ? "complete" : "current" },
+    { label: "AI assessment", detail: assessed ? "Advisory assessment available" : "Not generated yet", state: assessed ? "complete" : hasDocuments ? "current" : "waiting" },
+    { label: "Human decision", detail: final ? loan.status : loan.review_status || "Pending review", state: final ? "complete" : assessed ? "current" : "waiting" },
+  ];
+  return <section style={styles.timelineSection}><h3 style={styles.timelineTitle}>Application status timeline</h3><div style={styles.timeline}>{stages.map((stage, index) => <div key={stage.label} style={styles.timelineItem}><span aria-hidden="true" style={{ ...styles.timelineDot, ...(stage.state === "complete" ? styles.timelineComplete : stage.state === "current" ? styles.timelineCurrent : styles.timelineWaiting) }}>{stage.state === "complete" ? "✓" : index + 1}</span><div><strong>{stage.label}</strong><p style={styles.timelineDetail}>{stage.detail}</p></div></div>)}</div></section>;
 }
 
 function Detail({ label, value }) { return <div><p style={styles.detailLabel}>{label}</p><strong style={styles.detailValue}>{value}</strong></div>; }
@@ -169,6 +188,17 @@ list: {
   wordBreak: "break-word",
   overflowWrap: "break-word",
 },
+  reviewNotice: { marginTop:20, padding:14, background:"#fff7ed", border:"1px solid #fdba74", color:"#9a3412", borderRadius:8, lineHeight:1.5 },
+  exportButton: { marginTop:20, border:0, background:"#175668", color:"#fff", padding:"11px 16px", borderRadius:5, fontWeight:700, cursor:"pointer" },
+  timelineSection: { marginTop:24, paddingTop:20, borderTop:"1px solid #e2e8f0" },
+  timelineTitle: { margin:"0 0 16px", fontSize:16, color:"#163646" },
+  timeline: { display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(170px, 1fr))", gap:14 },
+  timelineItem: { display:"flex", alignItems:"flex-start", gap:10, minWidth:0 },
+  timelineDot: { width:28, height:28, flex:"0 0 28px", borderRadius:"50%", display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:12, fontWeight:800 },
+  timelineComplete: { background:"#dcfce7", color:"#166534" },
+  timelineCurrent: { background:"#dbeafe", color:"#1d4ed8" },
+  timelineWaiting: { background:"#e2e8f0", color:"#64748b" },
+  timelineDetail: { margin:"4px 0 0", color:"#64748b", fontSize:12, lineHeight:1.4 },
 };
 
 export default LoanHistory;

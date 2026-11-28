@@ -12,20 +12,13 @@ function AdminDashboard() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    fetchApplications();
+    let active = true;
+    API.get("/admin/applications")
+      .then(response => { if (active) setApplications(response.data); })
+      .catch(error => { console.error(error); if (active) alert("Failed to load applications"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
-
-  const fetchApplications = async () => {
-    try {
-      const response = await API.get("/admin/applications");
-      setApplications(response.data);
-    } catch (error) {
-      console.error(error);
-      alert("Failed to load applications");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const filteredApplications = useMemo(() => {
     return applications.filter((app) => {
@@ -53,6 +46,10 @@ function AdminDashboard() {
     (a) =>
       a.status !== "Approved" &&
       a.status !== "Rejected"
+  ).length;
+
+  const manualReview = applications.filter(
+    (application) => application.review_status === "Manual Review Required"
   ).length;
 
   const cardStyle = {
@@ -178,6 +175,11 @@ function AdminDashboard() {
       <h3 style={{ color: "#dc2626" }}>Rejected</h3>
       <h1>{rejected}</h1>
     </div>
+
+    <div style={cardStyle}>
+      <h3 style={{ color: "#9a3412" }}>Manual review</h3>
+      <h1>{manualReview}</h1>
+    </div>
   </div>
 
   {/* Search */}
@@ -235,6 +237,7 @@ function AdminDashboard() {
           <th>Income</th>
           <th>Loan Amount</th>
           <th>Status</th>
+          <th>Review workflow</th>
           <th>Action</th>
         </tr>
       </thead>
@@ -275,6 +278,10 @@ function AdminDashboard() {
             </td>
 
             <td style={{ textAlign: "center" }}>
+              {app.review_status || "Submitted"}
+            </td>
+
+            <td style={{ textAlign: "center" }}>
               <button
                 onClick={() =>
                   navigate(`/admin/application/${app.id}`)
@@ -298,7 +305,7 @@ function AdminDashboard() {
         {filteredApplications.length === 0 && (
           <tr>
             <td
-              colSpan="6"
+              colSpan="7"
               style={{
                 padding: "30px",
                 textAlign: "center",

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import API, { downloadDocument } from "../api/axios";
 import AdminNav from "../components/AdminNav";
+import { exportAssessmentReport } from "../utils/assessmentReport";
 
 function AdminApplication() {
   const { id } = useParams();
@@ -14,21 +15,13 @@ function AdminApplication() {
   const [documentSaving, setDocumentSaving] = useState(false);
   const [documentError, setDocumentError] = useState("");
 
-  const reviewDocument = async (documentId, status) => {
-    setDocumentSaving(true);
-    setDocumentError("");
-    try {
-      await API.patch(`/documents/${documentId}/status`, { verification_status: status });
-      await fetchApplication();
-    } catch (error) {
-      setDocumentError(typeof error.response?.data?.detail === "string" ? error.response.data.detail : "Could not save the document decision. Please try again.");
-    } finally {
-      setDocumentSaving(false);
-    }
-  };
-
   useEffect(() => {
-    fetchApplication();
+    let active = true;
+    API.get(`/admin/application/${id}`)
+      .then(response => { if (active) setApplication(response.data); })
+      .catch(error => { console.log(error); if (active) setApplication(null); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [id]);
 
   const fetchApplication = async () => {
@@ -40,6 +33,19 @@ function AdminApplication() {
       setApplication(null);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const reviewDocument = async (documentId, status) => {
+    setDocumentSaving(true);
+    setDocumentError("");
+    try {
+      await API.patch(`/documents/${documentId}/status`, { verification_status: status });
+      await fetchApplication();
+    } catch (error) {
+      setDocumentError(typeof error.response?.data?.detail === "string" ? error.response.data.detail : "Could not save the document decision. Please try again.");
+    } finally {
+      setDocumentSaving(false);
     }
   };
 
@@ -233,6 +239,15 @@ function AdminApplication() {
         >
           <h2>Credit assessment</h2>
 
+          <p style={{ background: "#eef5f7", borderLeft: "4px solid #175668", padding: 14, lineHeight: 1.6 }}>
+            {application.assessment_notice}
+          </p>
+          {application.manual_review_required && (
+            <div role="status" style={{ background: "#fff7ed", border: "1px solid #fdba74", color: "#9a3412", padding: 14, marginTop: 14, borderRadius: 8 }}>
+              <strong>Manual review required.</strong> {application.manual_review_reason}
+            </div>
+          )}
+
           <div
             style={{
               display: "grid",
@@ -276,6 +291,10 @@ function AdminApplication() {
               value={`₹ ${application.total_payment}`}
             />
           </div>
+          {application.ai_reasons?.length > 0 && <div style={{ marginTop: 24, borderTop: "1px solid #e2e8f0", paddingTop: 18 }}>
+            <h3>Local model sensitivity factors</h3>
+            <ul style={{ lineHeight: 1.7 }}>{application.ai_reasons.map((reason, index) => <li key={`${index}-${reason}`}>{reason}</li>)}</ul>
+          </div>}
         </div>
       )}
 
@@ -375,6 +394,13 @@ function AdminApplication() {
           onClick={rejectLoan}
         >
           ❌ Reject Loan
+        </ActionButton>
+
+        <ActionButton
+          color="#175668"
+          onClick={() => exportAssessmentReport(application)}
+        >
+          Export assessment report
         </ActionButton>
       </div>
     </div>

@@ -53,6 +53,11 @@ class SecurityWorkflowTest(unittest.TestCase):
         self.assertEqual(self.client.get('/admin/applications').status_code,401)
         self.assertEqual(self.client.get('/admin/applications',headers=self.a).status_code,403)
         self.assertEqual(self.client.get('/admin/applications',headers=self.admin).status_code,200)
+        self.assertEqual(self.client.get('/admin/research/benchmark').status_code,401)
+        self.assertEqual(self.client.get('/admin/research/benchmark',headers=self.a).status_code,403)
+        benchmark=self.client.get('/admin/research/benchmark',headers=self.admin)
+        self.assertEqual(benchmark.status_code,200,benchmark.text)
+        self.assertEqual(benchmark.json()['dataset']['rows'],1000)
         for path in ['/loans/history/1','/loans/dashboard/1','/loans/recent/1','/documents/user/1']:
             self.assertEqual(self.client.get(path,headers=self.b).status_code,403,path)
         self.assertEqual(self.client.post('/loans/apply',json=self.data,headers=self.b).status_code,403)
@@ -82,6 +87,21 @@ class SecurityWorkflowTest(unittest.TestCase):
             self.assertEqual(result['status'],expected);self.assertEqual(result['review_status'],expected)
             self.assertEqual({d['id']:d['verification_status'] for d in result['documents']},{d1:'Approved',d2:'Rejected'})
         with SessionLocal() as db:self.assertEqual(db.get(LoanApplication,second).status,'Pending Documents')
+
+    def test_history_timeline_fields_and_manual_review_flag(self):
+        case=self.apply()
+        self.upload(case)
+        with SessionLocal() as db:
+            application=db.get(LoanApplication,case)
+            application.approval_probability=50
+            application.review_status='Manual Review Required'
+            db.commit()
+        history=self.client.get('/loans/history/1',headers=self.a)
+        self.assertEqual(history.status_code,200,history.text)
+        entry=history.json()[0]
+        self.assertEqual(entry['document_count'],1)
+        self.assertTrue(entry['manual_review_required'])
+        self.assertEqual(entry['review_status'],'Manual Review Required')
 
     def test_upload_persistence_and_download_authorization(self):
         case=self.apply();uploaded=self.upload(case)

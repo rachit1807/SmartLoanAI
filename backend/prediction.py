@@ -3,11 +3,77 @@ import os
 
 import joblib
 import pandas as pd
-from ml.features import application_frame
+from ml.features import FEATURES, application_frame, training_frame
 
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "ml", "loan_pipeline.joblib")
 model = joblib.load(MODEL_PATH)
+TRAINING_DATA_PATH = os.path.join(os.path.dirname(__file__), "ml", "loan_data.csv")
+ASSESSMENT_NOTICE = "The model score is an educational, uncalibrated estimate. Local sensitivity factors show how this model reacted compared with training-data reference values; they are not causal reasons or a bank decision."
+
+
+def _approved_probability(frame):
+    probabilities = model.predict_proba(frame)[0]
+    classes = list(model.classes_)
+    return float(probabilities[classes.index(1)]) if 1 in classes else float(max(probabilities))
+
+
+def _reference_values():
+    training = training_frame(pd.read_csv(TRAINING_DATA_PATH))
+    values = {}
+    for column in FEATURES:
+        clean = training[column].dropna()
+        if clean.empty:
+            continue
+        values[column] = float(clean.median()) if pd.api.types.is_numeric_dtype(clean) else clean.mode().iloc[0]
+    return values
+
+
+REFERENCE_VALUES = _reference_values()
+FEATURE_LABELS = {
+    "Credit_History": "credit history",
+    "ApplicantIncome": "monthly income",
+    "CoapplicantIncome": "co-applicant income",
+    "LoanAmount": "requested loan amount",
+    "Loan_Amount_Term": "repayment term",
+    "Education": "education",
+    "Self_Employed": "employment type",
+    "Property_Area": "property area",
+    "Gender": "gender field",
+    "Married": "marital-status field",
+    "Dependents": "dependants field",
+}
+
+
+def explain_prediction(frame, base_probability, limit=5):
+    """Return local reference sensitivity without claiming causal explanations."""
+    factors = []
+    for feature in FEATURES:
+        if feature not in REFERENCE_VALUES:
+            continue
+        changed = frame.copy()
+        original = changed.iloc[0][feature]
+        reference = REFERENCE_VALUES[feature]
+        if str(original) == str(reference):
+            continue
+        changed.at[changed.index[0], feature] = reference
+        effect = (base_probability - _approved_probability(changed)) * 100
+        if abs(effect) < 0.5:
+            continue
+        direction = "supported" if effect > 0 else "reduced"
+        factors.append({
+            "feature": FEATURE_LABELS.get(feature, feature),
+            "direction": direction,
+            "effect_percentage_points": round(abs(effect), 1),
+            "text": f"The entered {FEATURE_LABELS.get(feature, feature)} {direction} the model score by about {abs(effect):.1f} percentage points relative to the training-data reference value.",
+        })
+    factors.sort(key=lambda item: item["effect_percentage_points"], reverse=True)
+    return factors[:limit]
+
+
+def manual_review_required(approval_probability):
+    """Near-boundary scores receive human attention; this never decides a loan."""
+    return 40 <= float(approval_probability) <= 60
 
 
 def calculate_financial_health(data):
@@ -111,9 +177,9 @@ def predict_loan(data):
     # Identical raw categories and preprocessing to the training pipeline.
     dataframe = application_frame(data)
     prediction = model.predict(dataframe)[0]
-    probabilities = model.predict_proba(dataframe)[0]
-    classes = list(model.classes_)
-    approved_probability = round(float(probabilities[classes.index(1)]) * 100) if 1 in classes else round(max(probabilities) * 100)
+    raw_approved_probability = _approved_probability(dataframe)
+    approved_probability = round(raw_approved_probability * 100)
+    explanation_factors = explain_prediction(dataframe, raw_approved_probability)
 
     if prediction == 1:
         status = "Approved"
@@ -131,10 +197,14 @@ def predict_loan(data):
         "risk_level": risk_level,
         "financial_score": financial_score,
         "financial_health": financial_health,
-        "ai_reasons": reasons,
+        "ai_reasons": [factor["text"] for factor in explanation_factors],
+        "financial_reasons": reasons,
         "ai_suggestions": suggestions,
+        "explanation_factors": explanation_factors,
+        "manual_review_required": manual_review_required(approved_probability),
+        "manual_review_reason": "The model score is close to its decision boundary, so a human reviewer should examine the application and documents." if manual_review_required(approved_probability) else None,
         "monthly_emi": monthly_emi,
         "total_interest": total_interest,
         "total_payment": total_payment,
-        "assessment_notice": "Synthetic-data model score, not a calibrated lending probability. Financial reasons are rule-based, not SHAP/LIME explanations.",
+        "assessment_notice": ASSESSMENT_NOTICE,
     }

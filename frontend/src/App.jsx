@@ -12,6 +12,7 @@ import UploadDocuments from "./pages/UploadDocuments";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminApplication from "./pages/AdminApplication";
+import ResearchDashboard from "./pages/ResearchDashboard";
 import "./Banking.css";
 import ProtectedRoute from './components/ProtectedRoute';
 import ThemePreview from './pages/ThemePreview';
@@ -49,6 +50,10 @@ function App() {
                 <Route
                     path="/admin/application/:id"
                     element={<ProtectedRoute admin><AdminApplication /></ProtectedRoute>}
+                />
+                <Route
+                    path="/admin/research"
+                    element={<ProtectedRoute admin><ResearchDashboard /></ProtectedRoute>}
                 />
 
             </Routes>

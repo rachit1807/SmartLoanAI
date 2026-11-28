@@ -11,7 +11,7 @@ except ImportError:  # Keep the loan API available if optional PDF extraction is
 
 from database import SessionLocal
 from models import LoanApplication, LoanDocument, User
-from prediction import predict_loan
+from prediction import ASSESSMENT_NOTICE, manual_review_required, predict_loan
 from dependencies import require_admin
 from storage import read_document
 from io import BytesIO
@@ -166,6 +166,10 @@ def verify_application(
     application.total_interest = prediction["total_interest"]
     application.total_payment = prediction["total_payment"]
 
+    # Only an undecided case may move between assessment workflow states.
+    if application.status not in {"Approved", "Rejected"}:
+        application.review_status = "Manual Review Required" if prediction["manual_review_required"] else "Assessment Ready"
+
     db.commit()
     db.refresh(application)
 
@@ -198,13 +202,22 @@ def get_application(
     return {
         "id": application.id,
         "user_id": application.user_id,
+        "age": application.age,
+        "gender": application.gender,
+        "married": application.married,
+        "education": application.education,
         "income": application.income,
+        "coapplicant_income": application.coapplicant_income,
         "loan_amount": application.loan_amount,
+        "loan_term": application.loan_term,
         "property_area": application.property_area,
         "employment_status": application.employment_status,
         "credit_history": application.credit_history,
         "status": application.status,
         "review_status": application.review_status,
+        "manual_review_required": manual_review_required(application.approval_probability) if application.approval_probability is not None else False,
+        "manual_review_reason": "The model score is close to its decision boundary, so a human reviewer should examine the application and documents." if application.approval_probability is not None and manual_review_required(application.approval_probability) else None,
+        "assessment_notice": ASSESSMENT_NOTICE,
         "approval_probability": application.approval_probability,
         "risk_level": application.risk_level,
         "financial_score": application.financial_score,
@@ -214,6 +227,7 @@ def get_application(
         "monthly_emi": application.monthly_emi,
         "total_interest": application.total_interest,
         "total_payment": application.total_payment,
+        "created_at": application.created_at,
         "documents": [
             {
                 "id": document.id,

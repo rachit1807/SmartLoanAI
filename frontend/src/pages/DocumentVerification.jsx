@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileCheck2, FileUp, ShieldCheck } from "lucide-react";
 
@@ -22,7 +22,7 @@ function DocumentVerification() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const storedUser = localStorage.getItem("smartloan:applicant:user");
     const user = storedUser ? JSON.parse(storedUser) : null;
 
@@ -52,16 +52,16 @@ function DocumentVerification() {
       if (loanApplications.length > 0) {
         setApplicationId(String(loanApplications[0].id));
       }
-    } catch (requestError) {
+    } catch {
       setError("Could not load your applications. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    void Promise.resolve().then(loadData);
+  }, [loadData]);
 
   const handleUpload = async (event) => {
     event.preventDefault();

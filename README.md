@@ -28,6 +28,8 @@ URLs are unchanged. Administrator pages now require an authorised account; knowi
 - Authenticated sample-file download by its owner or an administrator.
 - New upload contents stored transactionally with metadata in SQL (Neon PostgreSQL live, SQLite locally), not the ephemeral Render filesystem.
 - A shared preprocessing/model pipeline plus reproducible baseline comparisons and saved metrics.
+- Admin-only public-dataset evidence dashboard comparing a baseline, Logistic Regression, Decision Tree and Random Forest on one reproducible split.
+- Local model-sensitivity factors, an uncertainty-based manual-review flag, applicant status timeline and exportable assessment report.
 
 Only use fictional, conspicuously marked sample documents. Do not upload genuine Aadhaar, PAN, bank statements or confidential financial information to this public academic demo.
 
@@ -92,7 +94,24 @@ Random Forest is retained for continuity, not because it wins this benchmark. Lo
 
 Inputs use income in INR/month, requested principal in INR and term in months. Principal is converted once to the dataset's thousands-INR unit. Education and all other categories use the same learned encoding in training/inference, fixing the previous reversed education mapping. Dependents remains zero at inference because the current form does not collect it. The synthetic income/tenure distribution limits extrapolation, particularly for high-income scenarios.
 
-The API's legacy `approval_probability` field is retained for response compatibility, but UI labels identify it as an **uncalibrated demo model score**. Financial-health reasons are hand-written rules, not SHAP/LIME explanations, causal claims or bank policy.
+The API's legacy `approval_probability` field is retained for response compatibility, but UI labels identify it as an **uncalibrated demo model score**. The assessment now reports local reference-sensitivity factors: each factor measures how the score changed when one input was replaced by its training-data reference value. These are model-behaviour observations, not causal reasons, bank policy or a lending decision. Scores from 40% through 60% are flagged for manual review; the flag never approves or rejects a case.
+
+### Separate public-dataset benchmark
+
+An admin-only **Model evidence** screen reports a second, strictly separate experiment using the UCI South German Credit dataset (1,000 rows, 20 predictors, 700 good-credit and 300 bad-credit records, no reported missing values). Bad credit is the positive class. Every model uses the same stratified 80/20 split with seed 42 and five-fold stratified cross-validation on the training partition.
+
+| Model | Accuracy | Bad-credit precision | Bad-credit recall | Bad-credit F1 | ROC-AUC | PR-AUC | Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Dummy baseline | 0.7000 | 0.0000 | 0.0000 | 0.0000 | 0.5000 | 0.3000 | 0.2100 |
+| Logistic Regression | 0.6850 | 0.4810 | 0.6333 | 0.5468 | 0.7404 | 0.5793 | 0.2066 |
+| Decision Tree | 0.6350 | 0.4381 | 0.7667 | 0.5576 | 0.6726 | 0.4424 | 0.2484 |
+| Random Forest | 0.6800 | 0.4737 | 0.6000 | 0.5294 | 0.7615 | 0.6110 | 0.1928 |
+
+This benchmark does **not** train or replace the deployed demonstration model. The source contains historical German credit records from 1973–1975 and deliberately oversamples bad-credit cases; its metrics are not present-day Indian lending performance or proof of fairness.
+
+- [Dataset attribution, reproduction steps and limitations](backend/research/DATASET.md)
+- [Committed public-benchmark metrics](backend/research/benchmark_metrics.json)
+- [Reproducible evaluation script](backend/research/evaluate_public_benchmark.py)
 
 Reproduce from the backend directory:
 
@@ -141,12 +160,13 @@ Set frontend `VITE_API_BASE_URL` to the backend URL (default `http://127.0.0.1:8
 | `PATCH /documents/{document_id}/status` | Administrator only; one file |
 | `PATCH /documents/applications/{application_id}/review-status` | Administrator only; one case |
 | All `/admin/*` routes | Administrator only |
+| `GET /admin/research/benchmark` | Administrator only; committed public-benchmark evidence |
 
 `/admin/verify/{id}` refreshes advisory assessment fields only. `/admin/approve/{id}` and `/admin/reject/{id}` set the selected case decision without changing files. Both approved and rejected manual decisions survive reassessment.
 
 ## Verification and rollout
 
-The integration suite uses a disposable SQLite database, not production data. It covers denied anonymous/admin access, cross-user isolation, invalid/expired tokens, reserved admin registration, document decision isolation, opposite reassessment after manual approval/rejection, bounded and type-checked uploads, quota rollback, authorised download, file persistence after reopening a database, input validation and preview without saving.
+The integration suite uses a disposable SQLite database, not production data. It covers denied anonymous/admin access, protected benchmark evidence, cross-user isolation, invalid/expired tokens, reserved admin registration, document decision isolation, opposite reassessment after manual approval/rejection, applicant timeline fields, manual-review flags, bounded and type-checked uploads, quota rollback, authorised download, file persistence after reopening a database, input validation and preview without saving.
 
 Local SQLite reopening is not a claim that a production Neon restart was tested. Perform a controlled live sign-in/upload/download check using sample data after deployment. Retain the same Vercel project, domain, Render service and Neon connection. Existing data is not reset or replaced. A deployment can have brief startup delay; zero downtime cannot be guaranteed.
 

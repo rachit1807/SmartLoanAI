@@ -9,6 +9,7 @@ from routes import users
 from routes import loans
 from routes import documents
 from routes import admin
+from routes import research
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -37,6 +38,7 @@ app.include_router(users.router)
 app.include_router(loans.router)
 app.include_router(documents.router)
 app.include_router(admin.router)
+app.include_router(research.router)
 
 
 @app.get("/")
