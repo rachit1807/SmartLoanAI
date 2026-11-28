@@ -53,7 +53,7 @@
   align-items:center;
 }
 .dashboard.reactor-dashboard > .reactor-toolbar > span { grid-column:1; justify-self:start; }
-.dashboard.reactor-dashboard > .reactor-toolbar > button { grid-column:2; justify-self:center; margin:0; }
+.dashboard.reactor-dashboard > .reactor-toolbar > button { grid-column:2; justify-self:end; margin:0 18px 0 0; }
 @media(max-width:600px) {
   .dashboard.reactor-dashboard > .reactor-toolbar { display:flex; justify-content:space-between; }
   .dashboard.reactor-dashboard > .reactor-toolbar > button { margin-left:auto; }
